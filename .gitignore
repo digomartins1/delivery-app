@@ -1,0 +1,26 @@
+# Ambientes virtuais
+.venv/
+venv/
+env/
+
+# Cache do Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Banco de dados local SQLite
+*.db
+delivery.db
+
+# Configurações do PyCharm
+.idea/
+.vscode/
+
+# Arquivos de ambiente
+.env
+
+# Uploads temporários locais
+static/uploads/*.jpg
+static/uploads/*.png
+static/uploads/*.webp
+!static/uploads/.gitkeep

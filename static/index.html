@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Jotta - Cardápio & Pizzas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .stamp { width: 45px; height: 45px; border-radius: 50%; border: 2px dashed #ddd; display: flex; align-items: center; justify-content: center; font-size: 20px; background: #f9f9f9; }
+        .stamp.active { border-style: solid; border-color: #f97316; background: #fff7ed; color: #f97316; box-shadow: 0 4px 10px rgba(249, 115, 22, 0.2); }
+        .hero-bg {
+            background-image: linear-gradient(to bottom, rgba(0,0,0,0.5), rgba(0,0,0,0.85)), url('https://images.unsplash.com/photo-1550547660-d9450f859349?q=80&w=1000');
+            background-size: cover;
+            background-position: center;
+        }
+        .pizza-board {
+            background: radial-gradient(circle, #541d13 0%, #2b0b06 100%);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 10px 25px rgba(0,0,0,0.6);
+        }
+    </style>
+</head>
+<body class="bg-zinc-900 text-gray-100 min-h-screen pb-24 select-none">
+
+    <div id="ov-fechado" class="hidden fixed inset-0 bg-slate-900/95 z-[110] flex flex-col items-center justify-center p-10 text-center text-white">
+        <div class="text-7xl mb-4">😴</div>
+        <h2 class="text-2xl font-black uppercase">Loja Fechada</h2>
+        <p class="text-slate-400 mt-2">Voltaremos em breve com muitas delícias!</p>
+    </div>
+
+    <div id="btn-rastrear" onclick="toggleT('s')" class="hidden fixed top-16 right-4 bg-orange-600 text-white px-4 py-2 rounded-full shadow-2xl z-50 animate-pulse text-[10px] font-black border-2 border-white uppercase cursor-pointer">📍 Rastrear Pedido</div>
+
+    <header class="bg-zinc-950 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40 border-b border-zinc-800 shadow-md">
+        <div class="flex items-center gap-3">
+            <button onclick="toggleDrawer()" class="text-2xl text-gray-200 hover:text-white focus:outline-none cursor-pointer">☰</button>
+            <span id="header-title" class="font-black text-sm uppercase tracking-wider text-gray-200">CARDÁPIO</span>
+        </div>
+        <div onclick="abrirCarrinho()" class="relative cursor-pointer p-1.5">
+            <span class="text-2xl">🛒</span>
+            <span id="badge-cart-header" class="hidden absolute -top-1 -right-1 bg-red-600 text-white font-black text-[10px] w-5 h-5 rounded-full flex items-center justify-center border-2 border-zinc-950">0</span>
+        </div>
+    </header>
+
+    <div id="drawer-menu" class="fixed inset-0 z-[100] hidden">
+        <div onclick="toggleDrawer()" class="fixed inset-0 bg-black/70 backdrop-blur-xs"></div>
+        <aside class="fixed left-0 top-0 bottom-0 w-72 bg-zinc-950 text-white z-10 p-5 shadow-2xl flex flex-col justify-between border-r border-zinc-800 overflow-y-auto">
+            <div class="space-y-4">
+                <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                    <span class="font-black text-orange-500 text-base uppercase tracking-wider">Delivery Jotta</span>
+                    <button onclick="toggleDrawer()" class="text-gray-400 text-xl font-bold hover:text-white cursor-pointer">✕</button>
+                </div>
+                <nav class="space-y-1 text-sm font-bold text-gray-300">
+                    <button onclick="navegar('cardapio')" class="w-full flex items-center gap-3 p-3 hover:bg-zinc-900 rounded-xl transition text-left cursor-pointer">
+                        <span class="text-lg">📖</span> Cardápio
+                    </button>
+                    <button onclick="navegar('promocoes')" class="w-full flex items-center gap-3 p-3 hover:bg-zinc-900 rounded-xl transition text-left cursor-pointer">
+                        <span class="text-lg">⭐</span> Promoções & Fidelidade
+                    </button>
+                    <button onclick="navegar('carrinho')" class="w-full flex items-center gap-3 p-3 hover:bg-zinc-900 rounded-xl transition text-left cursor-pointer">
+                        <span class="text-lg">🛒</span> Meu Carrinho
+                    </button>
+                    <button onclick="navegar('pedidos')" class="w-full flex items-center gap-3 p-3 hover:bg-zinc-900 rounded-xl transition text-left cursor-pointer">
+                        <span class="text-lg">🕒</span> Meus Pedidos
+                    </button>
+                    <button onclick="navegar('conta')" class="w-full flex items-center gap-3 p-3 hover:bg-zinc-900 rounded-xl transition text-left cursor-pointer">
+                        <span class="text-lg">👤</span> Minha Conta
+                    </button>
+                </nav>
+            </div>
+            <div class="border-t border-zinc-800 pt-3 text-center text-[10px] text-gray-500 font-medium">
+                Desenvolvido com tecnologia Delivery Fast
+            </div>
+        </aside>
+    </div>
+
+    <div id="v-home" class="min-h-[85vh] flex flex-col justify-between hero-bg p-6 text-center text-white relative">
+        <div class="mt-6 space-y-4">
+            <div class="inline-block bg-orange-600/90 border-4 border-yellow-400 px-6 py-4 rounded-3xl shadow-2xl transform rotate-[-2deg]">
+                <h1 class="text-4xl sm:text-5xl font-black italic tracking-tighter text-yellow-300 drop-shadow-md">
+                    JOTTA<br><span class="text-white text-3xl sm:text-4xl tracking-normal">delivery</span>
+                </h1>
+            </div>
+            <p class="text-xs uppercase font-extrabold tracking-widest text-orange-200 drop-shadow">O melhor sabor da cidade</p>
+        </div>
+
+        <div class="my-6">
+            <button onclick="toggleT('m')" class="w-full max-w-sm mx-auto bg-red-600 hover:bg-red-700 active:scale-95 text-white py-4 px-6 rounded-full font-black text-base uppercase tracking-wider shadow-2xl flex items-center justify-center gap-2 border-2 border-red-500 transition cursor-pointer">
+                <span>★</span> FAÇA SEU PEDIDO ONLINE
+            </button>
+        </div>
+
+        <div class="bg-black/60 backdrop-blur-md rounded-2xl p-5 max-w-sm mx-auto w-full space-y-2.5 text-xs border border-white/10 shadow-lg text-left">
+            <div class="flex items-center gap-2.5 text-orange-300 font-medium">
+                <span class="text-base">🛵</span> <b>45 Min</b> - Tempo estimado de entrega
+            </div>
+            <div class="flex items-center gap-2.5 text-yellow-300 font-medium">
+                <span class="text-base">🏪</span> <b>30 Min</b> - Tempo para retirada no balcão
+            </div>
+        </div>
+    </div>
+
+    <div id="v-menu" class="hidden bg-zinc-950 min-h-screen pb-20">
+        <div class="p-4 max-w-md mx-auto space-y-4">
+            <div onclick="abrirMontadorPizza()" class="relative h-28 rounded-2xl overflow-hidden shadow-xl border border-zinc-800 cursor-pointer active:scale-98 transition">
+                <img src="https://images.unsplash.com/photo-1513104890138-7c749659a591?q=80&w=800" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent flex flex-col justify-center p-5">
+                    <h3 class="text-2xl font-black text-white uppercase italic tracking-tight">Pizzas</h3>
+                    <p class="text-xs text-orange-400 font-bold">Monte sua Pizza Personalizada</p>
+                </div>
+            </div>
+
+            <div onclick="abrirCategoriaGeral('Lanches')" class="relative h-28 rounded-2xl overflow-hidden shadow-xl border border-zinc-800 cursor-pointer active:scale-98 transition">
+                <img src="https://images.unsplash.com/photo-1568901346375-23c9450c58cd?q=80&w=800" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent flex flex-col justify-center p-5">
+                    <h3 class="text-2xl font-black text-white uppercase italic tracking-tight">Lanches</h3>
+                    <p class="text-xs text-orange-400 font-bold">Artesanais e Suculentos</p>
+                </div>
+            </div>
+
+            <div onclick="abrirCategoriaGeral('Cachorro Quente')" class="relative h-28 rounded-2xl overflow-hidden shadow-xl border border-zinc-800 cursor-pointer active:scale-98 transition">
+                <img src="https://images.unsplash.com/photo-1619740455993-9e612b1af08a?q=80&w=800" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent flex flex-col justify-center p-5">
+                    <h3 class="text-2xl font-black text-white uppercase italic tracking-tight">Cachorro Quente</h3>
+                    <p class="text-xs text-orange-400 font-bold">Completos e Deliciosos</p>
+                </div>
+            </div>
+
+            <div onclick="abrirCategoriaGeral('Porções')" class="relative h-28 rounded-2xl overflow-hidden shadow-xl border border-zinc-800 cursor-pointer active:scale-98 transition">
+                <img src="https://images.unsplash.com/photo-1573080496219-bb080dd4f877?q=80&w=800" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent flex flex-col justify-center p-5">
+                    <h3 class="text-2xl font-black text-white uppercase italic tracking-tight">Porções</h3>
+                    <p class="text-xs text-orange-400 font-bold">Batatas, Frangos e Petiscos</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="v-categoria-itens" class="hidden bg-gray-50 text-gray-900 min-h-screen p-4 max-w-md mx-auto pb-24">
+        <div class="flex items-center justify-between border-b pb-3 mb-4">
+            <button onclick="toggleT('m')" class="text-xs font-bold text-orange-600 flex items-center gap-1 cursor-pointer">
+                <span>←</span> Voltar
+            </button>
+            <h2 id="cat-itens-title" class="text-base font-black text-gray-800 uppercase italic">Lanches</h2>
+        </div>
+        <div id="cat-itens-list" class="space-y-4"></div>
+    </div>
+
+    <div id="v-pizza-builder" class="hidden bg-zinc-950 text-white min-h-screen pb-32">
+        <header class="bg-zinc-900 border-b border-zinc-800 p-4 flex items-center justify-between sticky top-12 z-30">
+            <button onclick="toggleT('m')" class="text-xs font-bold text-orange-500 cursor-pointer">← Categorias</button>
+            <h2 class="text-sm font-black uppercase italic tracking-wider text-orange-400">MINHA PIZZA</h2>
+            <div class="w-10"></div>
+        </header>
+
+        <div class="p-4 max-w-md mx-auto space-y-6">
+            <div class="space-y-1.5">
+                <label class="text-[11px] font-black text-yellow-400 uppercase tracking-wider block">TAMANHO:</label>
+                <select id="pizza-tamanho-select" onchange="alterarTamanhoPizza()" class="w-full p-3 bg-red-600 text-white font-black text-xs uppercase rounded-xl outline-none shadow-lg cursor-pointer">
+                    <option value="big">PIZZA BIG - 16 FATIAS 45CM</option>
+                    <option value="grande">PIZZA GRANDE - 12 FATIAS 35CM</option>
+                    <option value="media">PIZZA MÉDIA - 8 FATIAS 30CM</option>
+                </select>
+            </div>
+
+            <div class="flex items-center justify-between bg-red-500/20 border border-red-500/40 p-2 rounded-2xl">
+                <button onclick="alterarQtdSabores(-1)" class="w-10 h-10 bg-red-600 rounded-xl font-black text-lg flex items-center justify-center active:scale-90 cursor-pointer">-</button>
+                <span id="pizza-qtd-sabores-txt" class="font-black text-sm uppercase tracking-wider text-white">2 SABORES</span>
+                <button onclick="alterarQtdSabores(1)" class="w-10 h-10 bg-red-600 rounded-xl font-black text-lg flex items-center justify-center active:scale-90 cursor-pointer">+</button>
+            </div>
+
+            <div class="relative w-72 h-72 mx-auto rounded-full pizza-board border-4 border-amber-900/80 p-2 flex items-center justify-center overflow-hidden">
+                <div id="pizza-half-left" onclick="abrirModalSabores(1)" class="w-1/2 h-full rounded-l-full overflow-hidden border-r-2 border-dashed border-amber-500/40 relative flex items-center justify-center cursor-pointer">
+                    <img id="img-sabor-1" src="" class="hidden w-full h-full object-cover">
+                    <div id="ph-sabor-1" class="text-center p-2">
+                        <span class="text-2xl block animate-bounce">👆</span>
+                        <span id="txt-sabor-1" class="text-[10px] font-black uppercase text-amber-200 block drop-shadow">Sabor 1</span>
+                    </div>
+                </div>
+
+                <div id="pizza-half-right" onclick="abrirModalSabores(2)" class="w-1/2 h-full rounded-r-full overflow-hidden relative flex items-center justify-center cursor-pointer">
+                    <img id="img-sabor-2" src="" class="hidden w-full h-full object-cover">
+                    <div id="ph-sabor-2" class="text-center p-2">
+                        <span class="text-2xl block animate-bounce">👆</span>
+                        <span id="txt-sabor-2" class="text-[10px] font-black uppercase text-amber-200 block drop-shadow">Sabor 2</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-center">
+                <p id="pizza-preco-display" class="font-black text-sm uppercase text-gray-300">PREÇO: <b class="text-white text-base">R$ 0,00</b></p>
+            </div>
+
+            <div class="space-y-2">
+                <button id="btn-escolher-borda" onclick="abrirModalBordas()" class="w-full bg-red-600 hover:bg-red-700 text-white font-black text-xs py-3 rounded-full uppercase tracking-wider shadow-lg cursor-pointer">
+                    ★ ESCOLHER BORDA
+                </button>
+                <div id="tag-borda-selecionada" class="hidden bg-zinc-900 border border-zinc-700 p-2.5 rounded-xl flex items-center justify-between text-xs">
+                    <button onclick="removerBorda()" class="text-red-500 font-black px-2">✕</button>
+                    <span id="txt-borda-selecionada" class="font-bold text-gray-200"></span>
+                    <button onclick="abrirModalBordas()" class="text-gray-400 px-2">✏️</button>
+                </div>
+            </div>
+
+            <div id="tags-sabores-box" class="space-y-2"></div>
+
+            <div class="bg-zinc-900 rounded-2xl border border-zinc-800 p-4 space-y-4">
+                <div class="text-xs font-black uppercase tracking-wider text-orange-400 border-b border-zinc-800 pb-2">
+                    ▼ ADICIONAIS & BEBIDAS
+                </div>
+                <div id="lista-adicionais-pizza" class="space-y-3"></div>
+            </div>
+        </div>
+
+        <div class="fixed bottom-0 left-0 right-0 bg-zinc-950 border-t border-zinc-800 p-3 z-40 max-w-md mx-auto">
+            <button onclick="adicionarPizzaAoPedido()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3.5 rounded-full font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 shadow-2xl cursor-pointer">
+                <span>🛒</span> ADICIONAR AO PEDIDO (<span id="pizza-btn-total">R$ 0,00</span>)
+            </button>
+        </div>
+    </div>
+
+    <div id="modal-sabores" class="hidden fixed inset-0 bg-black/80 z-[115] flex items-end justify-center">
+        <div class="bg-zinc-900 border-t border-zinc-700 w-full max-w-md rounded-t-[2.5rem] max-h-[85vh] overflow-y-auto p-5 space-y-4 text-white shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-sm font-black text-yellow-400 uppercase italic">SELECIONE O SABOR (<span id="modal-sabor-num">1</span>)</h3>
+                <button onclick="fecharModalSabores()" class="text-gray-400 text-xl font-black">✕</button>
+            </div>
+            <input id="busca-sabor-input" oninput="filtrarSaboresPizza(this.value)" type="text" placeholder="🔍 Pesquisar sabor..." class="w-full p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-xs outline-orange-500 font-bold text-white">
+            <div id="lista-sabores-modal" class="space-y-3 overflow-y-auto max-h-[55vh]"></div>
+        </div>
+    </div>
+
+    <div id="modal-bordas" class="hidden fixed inset-0 bg-black/80 z-[115] flex items-end justify-center">
+        <div class="bg-zinc-900 border-t border-zinc-700 w-full max-w-md rounded-t-[2.5rem] p-6 space-y-4 text-white shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-sm font-black text-orange-400 uppercase italic">Escolha a Borda</h3>
+                <button onclick="fecharModalBordas()" class="text-gray-400 text-xl font-black">✕</button>
+            </div>
+            <div id="lista-bordas-opcoes" class="space-y-2.5 text-xs font-bold"></div>
+            <button onclick="fecharModalBordas()" class="w-full bg-green-600 hover:bg-green-700 text-white font-black py-3 rounded-full uppercase text-xs shadow-lg">CONCLUIR</button>
+        </div>
+    </div>
+
+    <div id="v-pedidos" class="hidden bg-gray-50 text-gray-900 min-h-screen p-4 max-w-md mx-auto">
+        <header class="text-center mt-4 mb-4">
+            <h2 class="text-2xl font-black text-gray-800 uppercase italic">Meus Pedidos</h2>
+            <p class="text-gray-500 text-xs mt-1">Histórico completo de pedidos</p>
+        </header>
+
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 mb-4 space-y-2.5">
+            <input id="pedidos-phone-input" type="tel" placeholder="Seu WhatsApp (com DDD)" class="w-full p-2.5 bg-gray-50 border rounded-xl outline-orange-500 text-xs font-bold text-center">
+            <div class="flex gap-2">
+                <input id="pedidos-data-input" type="date" class="flex-1 p-2 bg-gray-50 border rounded-xl text-xs font-bold outline-orange-500 text-gray-700">
+                <button onclick="limparFiltroDataCliente()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-bold">Limpar</button>
+            </div>
+            <button onclick="carregarPedidosCliente(1)" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-2.5 rounded-xl font-black text-xs uppercase tracking-wider shadow">Buscar Pedidos</button>
+        </div>
+
+        <div id="lista-meus-pedidos" class="space-y-3"></div>
+
+        <div id="pag-pedidos-box" class="hidden mt-4 flex justify-between items-center text-xs font-bold text-gray-600">
+            <button onclick="mudarPaginaCliente(-1)" id="btn-ped-prev" class="px-3 py-1.5 bg-white border border-gray-200 rounded-xl shadow-sm disabled:opacity-40">◀ Anterior</button>
+            <span id="ped-pag-info">Página 1</span>
+            <button onclick="mudarPaginaCliente(1)" id="btn-ped-next" class="px-3 py-1.5 bg-white border border-gray-200 rounded-xl shadow-sm disabled:opacity-40">Próxima ▶</button>
+        </div>
+    </div>
+
+    <div id="v-fidelidade" class="hidden bg-gray-50 text-gray-900 min-h-screen p-6 overflow-y-auto">
+        <h2 class="text-2xl font-black text-center mt-2 mb-1">Promoções & Fidelidade</h2>
+        <p class="text-center text-gray-500 text-xs mb-6">Junte 10 carimbos e ganhe 1 lanche grátis!</p>
+
+        <div class="bg-white p-6 rounded-[2.5rem] shadow-2xl border border-orange-100 mb-6 max-w-sm mx-auto">
+            <div id="grid-stamps" class="grid grid-cols-5 gap-3 mb-6"></div>
+            <p id="loyalty-msg" class="text-center font-bold text-orange-600 text-sm italic">Consulte seus pontos abaixo</p>
+            <button id="btn-resgatar-premio" onclick="abrirModalRedeem()" class="hidden w-full mt-4 bg-green-600 hover:bg-green-700 text-white py-3.5 rounded-xl font-black uppercase text-xs tracking-wider shadow-lg animate-bounce">
+                🎁 RESGATAR MEU LANCHE GRÁTIS!
+            </button>
+        </div>
+
+        <div class="max-w-sm mx-auto space-y-4 mb-8">
+            <input id="user-phone" type="tel" placeholder="Seu WhatsApp (com DDD)" class="w-full p-4 rounded-2xl border-2 border-orange-50 outline-none focus:border-orange-500 bg-gray-50 text-center font-bold">
+            <button onclick="checkLoyalty()" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-black shadow-lg uppercase tracking-widest text-xs">Ver Meus Pontos</button>
+        </div>
+    </div>
+
+    <div id="v-conta" class="hidden bg-gray-50 text-gray-900 min-h-screen p-6">
+        <header class="text-center mt-2 mb-6">
+            <h2 class="text-2xl font-black text-gray-800 uppercase italic">Minha Conta</h2>
+            <p class="text-gray-500 text-xs mt-1">Gerencie seus dados para agilizar seus pedidos</p>
+        </header>
+
+        <div class="max-w-sm mx-auto bg-white p-5 rounded-2xl shadow-sm border border-gray-100 space-y-3 text-xs">
+            <div>
+                <label class="font-bold text-gray-500 block mb-1">Nome Completo:</label>
+                <input id="conta-nome" type="text" class="w-full p-2.5 bg-gray-50 border rounded-xl font-bold" placeholder="Seu nome">
+            </div>
+            <div>
+                <label class="font-bold text-gray-500 block mb-1">WhatsApp:</label>
+                <input id="conta-tel" type="tel" class="w-full p-2.5 bg-gray-50 border rounded-xl font-bold" placeholder="(DDD) 99999-9999">
+            </div>
+            <button onclick="salvarDadosConta()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-black uppercase text-xs shadow">Salvar Dados</button>
+        </div>
+    </div>
+
+    <div id="v-status" class="hidden fixed inset-0 bg-white text-gray-900 z-[80] flex flex-col items-center justify-center p-10 text-center">
+        <div class="text-7xl mb-6 animate-bounce">🛵</div>
+        <h2 class="text-2xl font-bold mb-10">Acompanhe seu Pedido</h2>
+        <div class="bg-orange-50 w-full p-10 rounded-[2.5rem] border-2 border-orange-100 mb-10 shadow-inner max-w-sm">
+            <p class="text-[10px] font-black text-orange-400 mb-2 uppercase">Status Atual</p>
+            <p id="st-txt" class="text-4xl font-black text-orange-600 uppercase">Pendente</p>
+        </div>
+        <button onclick="toggleT('m')" class="text-gray-500 hover:text-black font-bold uppercase text-xs tracking-wider border-b border-gray-400 pb-1">← Voltar ao Menu</button>
+    </div>
+
+    <div id="bar-fechar-pedido" class="hidden fixed bottom-14 left-0 right-0 bg-green-600 text-white p-3 z-40 max-w-md mx-auto shadow-2xl flex items-center justify-between">
+        <div class="flex items-center gap-2 pl-2">
+            <span class="text-xl">🛒</span>
+            <span id="bar-cart-count" class="bg-white text-green-700 font-black text-xs px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <button onclick="abrirModalCheckout()" class="font-black text-xs uppercase tracking-wider pr-2">FECHAR PEDIDO ▶</button>
+    </div>
+
+    <div id="modal-checkout" class="hidden fixed inset-0 bg-black/75 z-[95] flex items-end sm:items-center justify-center">
+        <div class="bg-zinc-900 text-white border border-zinc-800 w-full max-w-md rounded-t-[2.5rem] sm:rounded-[2.5rem] max-h-[92vh] overflow-y-auto p-5 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                <h3 class="text-base font-black text-orange-500 uppercase italic">MEU PEDIDO</h3>
+                <button onclick="fecharModalCheckout()" class="text-gray-400 font-black text-xl hover:text-white">✕</button>
+            </div>
+
+            <div id="cart-items-list" class="space-y-2.5 max-h-48 overflow-y-auto pr-1"></div>
+
+            <div class="border-t border-zinc-800 pt-2 flex justify-between items-center text-sm font-black">
+                <span class="text-gray-400">Total:</span>
+                <span id="tot" class="text-xl text-green-400">R$ 0,00</span>
+            </div>
+
+            <div class="space-y-1">
+                <label class="text-[11px] font-bold text-gray-400">Tipo de Entrega:</label>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btn-tipo-entrega" onclick="setTipoEntrega('Entrega')" class="p-2.5 border-2 border-orange-500 bg-orange-500/20 text-orange-400 rounded-xl font-bold text-xs">🛵 Entrega</button>
+                    <button type="button" id="btn-tipo-retirada" onclick="setTipoEntrega('Retirada')" class="p-2.5 border-2 border-zinc-700 text-gray-400 rounded-xl font-bold text-xs">🛍️ Retirada no Balcão</button>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <input id="cli-nome" type="text" placeholder="Seu Nome Completo" class="w-full p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl outline-orange-500 text-xs font-medium text-white">
+                <input id="cli-tel" type="tel" placeholder="WhatsApp (com DDD)" class="w-full p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl outline-orange-500 text-xs font-medium text-white">
+            </div>
+
+            <div id="box-endereco" class="space-y-2">
+                <input id="end-rua" type="text" placeholder="Rua / Avenida e Número" class="w-full p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl outline-orange-500 text-xs font-medium text-white">
+                <input id="end-bairro" type="text" placeholder="Bairro e Referência" class="w-full p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl outline-orange-500 text-xs font-medium text-white">
+            </div>
+
+            <div class="space-y-2">
+                <select id="pagamento-select" class="w-full p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl outline-orange-500 text-xs font-bold text-white">
+                    <option value="Pix">📱 Pix</option>
+                    <option value="Cartao">💳 Cartão na Entrega</option>
+                    <option value="Dinheiro">💵 Dinheiro</option>
+                </select>
+            </div>
+
+            <button id="btn-finalizar" onclick="confirmarPedido()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3.5 rounded-full font-black text-sm uppercase tracking-wider shadow-lg">
+                ✔ FINALIZAR PEDIDO
+            </button>
+        </div>
+    </div>
+
+    <div id="modal-redeem" class="hidden fixed inset-0 bg-black/80 z-[95] flex items-end sm:items-center justify-center">
+        <div class="bg-zinc-900 text-white border border-zinc-800 w-full max-w-md rounded-t-[2.5rem] p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-zinc-800 pb-3">
+                <h3 class="text-base font-black text-green-500 uppercase italic">Resgatar Lanche Grátis!</h3>
+                <button onclick="fecharModalRedeem()" class="text-gray-400 font-black text-xl">✕</button>
+            </div>
+            <div class="space-y-2">
+                <input id="resg-nome" type="text" placeholder="Seu Nome Completo" class="w-full p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-xs text-white">
+                <input id="resg-rua" type="text" placeholder="Endereço Completo para entrega" class="w-full p-2.5 bg-zinc-800 border border-zinc-700 rounded-xl text-xs text-white">
+            </div>
+            <button onclick="executarResgate()" class="w-full bg-green-600 hover:bg-green-700 text-white py-3.5 rounded-full font-black text-xs uppercase tracking-wider shadow-lg">
+                CONFIRMAR RESGATE GRÁTIS 🍔
+            </button>
+        </div>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-zinc-950 border-t border-zinc-800 flex justify-around p-2 z-[90] shadow-2xl">
+        <button onclick="toggleT('h')" id="nav-h" class="flex flex-col items-center text-[10px] font-bold text-orange-500">
+            <span class="text-base">🏠</span> INÍCIO
+        </button>
+        <button onclick="toggleT('m')" id="nav-m" class="flex flex-col items-center text-[10px] font-bold text-gray-400">
+            <span class="text-base">🍔</span> CARDÁPIO
+        </button>
+        <button onclick="toggleT('p')" id="nav-p" class="flex flex-col items-center text-[10px] font-bold text-gray-400">
+            <span class="text-base">📋</span> PEDIDOS
+        </button>
+        <button onclick="toggleT('f')" id="nav-f" class="flex flex-col items-center text-[10px] font-bold text-gray-400">
+            <span class="text-base">⭐</span> FIDELIDADE
+        </button>
+    </nav>
+
+    <script>
+        const sId = 1;
+        let cart = {};
+        let tipoEntrega = "Entrega";
+        let currentOrderId = localStorage.getItem('pid') ? parseInt(localStorage.getItem('pid')) : null;
+        let socket = null;
+
+        let saboresPizzaDB = [];
+        let bordasDB = [];
+        let adicionaisDB = [];
+
+        let pizzaState = {
+            tamanho: "big",
+            tamanhoNome: "Pizza BIG - 16 Fatias 45cm",
+            qtdSabores: 2,
+            sabor1: null,
+            sabor2: null,
+            borda: null,
+            adicionais: {}
+        };
+        let parteSelecionando = 1;
+
+        async function carregarCatalogos() {
+            try {
+                const [pizzasRes, crustsRes, addonsRes] = await Promise.all([
+                    fetch(`/api/catalog/pizzas/${sId}`),
+                    fetch(`/api/catalog/crusts/${sId}`),
+                    fetch(`/api/catalog/addons/${sId}`)
+                ]);
+                saboresPizzaDB = await pizzasRes.json();
+                bordasDB = await crustsRes.json();
+                adicionaisDB = await addonsRes.json();
+            } catch(e) {
+                console.error("Erro ao carregar catálogo", e);
+            }
+        }
+
+        function salvarDadosConta() {
+            const nome = document.getElementById('conta-nome').value.trim();
+            const tel = document.getElementById('conta-tel').value.trim();
+            if (!nome || !tel) return alert("Preencha o nome e o WhatsApp!");
+            localStorage.setItem('user_name', nome);
+            localStorage.setItem('user_phone', tel);
+            alert("✅ Dados salvos com sucesso!");
+        }
+
+        function carregarDadosConta() {
+            const savedName = localStorage.getItem('user_name') || "";
+            const savedPhone = localStorage.getItem('user_phone') || "";
+            if (document.getElementById('conta-nome')) document.getElementById('conta-nome').value = savedName;
+            if (document.getElementById('conta-tel')) document.getElementById('conta-tel').value = savedPhone;
+        }
+
+        function toggleDrawer(){
+            document.getElementById('drawer-menu').classList.toggle('hidden');
+        }
+
+        function navegar(destino){
+            toggleDrawer();
+            if(destino === 'cardapio') toggleT('m');
+            else if(destino === 'promocoes') toggleT('f');
+            else if(destino === 'carrinho') abrirCarrinho();
+            else if(destino === 'pedidos') toggleT('p');
+            else if(destino === 'conta') toggleT('conta');
+        }
+
+        function abrirMontadorPizza(){
+            pizzaState.sabor1 = null;
+            pizzaState.sabor2 = null;
+            pizzaState.borda = null;
+            pizzaState.adicionais = {};
+            renderPizzaBuilderUI();
+            renderUpsellsPizza();
+            toggleT('pizza');
+        }
+
+        function alterarTamanhoPizza(){
+            const sel = document.getElementById('pizza-tamanho-select');
+            pizzaState.tamanho = sel.value;
+            pizzaState.tamanhoNome = sel.options[sel.selectedIndex].text;
+            calcularPrecoPizza();
+        }
+
+        function alterarQtdSabores(delta){
+            let novaQtd = pizzaState.qtdSabores + delta;
+            if(novaQtd < 1) novaQtd = 1;
+            if(novaQtd > 2) novaQtd = 2;
+            pizzaState.qtdSabores = novaQtd;
+            document.getElementById('pizza-qtd-sabores-txt').innerText = `${novaQtd} SABOR${novaQtd > 1 ? 'ES' : ''}`;
+
+            const rightHalf = document.getElementById('pizza-half-right');
+            if(novaQtd === 1){
+                rightHalf.classList.add('hidden');
+                document.getElementById('pizza-half-left').className = "w-full h-full rounded-full overflow-hidden relative flex items-center justify-center cursor-pointer";
+            } else {
+                rightHalf.classList.remove('hidden');
+                document.getElementById('pizza-half-left').className = "w-1/2 h-full rounded-l-full overflow-hidden border-r-2 border-dashed border-amber-500/40 relative flex items-center justify-center cursor-pointer";
+            }
+            renderPizzaBuilderUI();
+        }
+
+        function abrirModalSabores(parte){
+            parteSelecionando = parte;
+            document.getElementById('modal-sabor-num').innerText = parte;
+            document.getElementById('busca-sabor-input').value = "";
+            renderSaboresModal(saboresPizzaDB);
+            document.getElementById('modal-sabores').classList.remove('hidden');
+        }
+
+        function fecharModalSabores(){
+            document.getElementById('modal-sabores').classList.add('hidden');
+        }
+
+        function filtrarSaboresPizza(termo){
+            termo = termo.toLowerCase();
+            const filtrados = saboresPizzaDB.filter(s => s.name.toLowerCase().includes(termo) || (s.ingredients && s.ingredients.toLowerCase().includes(termo)));
+            renderSaboresModal(filtrados);
+        }
+
+        function renderSaboresModal(lista){
+            const container = document.getElementById('lista-sabores-modal');
+            container.innerHTML = lista.map(s => `
+                <div onclick="selecionarSaborPizza(${s.id})" class="p-3 bg-zinc-800 hover:bg-zinc-700 rounded-2xl flex items-center gap-3 border border-zinc-700 cursor-pointer">
+                    <img src="${s.image_url || 'https://via.placeholder.com/80'}" class="w-14 h-14 rounded-full object-cover border-2 border-amber-500">
+                    <div class="flex-1">
+                        <div class="flex justify-between items-start">
+                            <h4 class="font-black text-xs text-white uppercase">${s.name}</h4>
+                            <span class="font-black text-xs text-green-400">R$ ${s.price.toFixed(2)}</span>
+                        </div>
+                        <p class="text-[10px] text-gray-400 mt-1 leading-tight">${s.ingredients || ''}</p>
+                    </div>
+                </div>`).join('');
+        }
+
+        function selecionarSaborPizza(id){
+            const sabor = saboresPizzaDB.find(s => s.id === id);
+            if(parteSelecionando === 1) pizzaState.sabor1 = sabor;
+            else pizzaState.sabor2 = sabor;
+            fecharModalSabores();
+            renderPizzaBuilderUI();
+        }
+
+        function renderPizzaBuilderUI(){
+            const img1 = document.getElementById('img-sabor-1');
+            const ph1 = document.getElementById('ph-sabor-1');
+            if(pizzaState.sabor1){
+                img1.src = pizzaState.sabor1.image_url;
+                img1.classList.remove('hidden');
+                ph1.classList.add('hidden');
+            } else {
+                img1.classList.add('hidden');
+                ph1.classList.remove('hidden');
+            }
+
+            const img2 = document.getElementById('img-sabor-2');
+            const ph2 = document.getElementById('ph-sabor-2');
+            if(pizzaState.sabor2 && pizzaState.qtdSabores === 2){
+                img2.src = pizzaState.sabor2.image_url;
+                img2.classList.remove('hidden');
+                ph2.classList.add('hidden');
+            } else {
+                img2.classList.add('hidden');
+                ph2.classList.remove('hidden');
+            }
+
+            const tagsBox = document.getElementById('tags-sabores-box');
+            let h = "";
+            if(pizzaState.sabor1){
+                h += `
+                    <div class="bg-zinc-900 border border-zinc-700 p-2.5 rounded-xl flex items-center justify-between text-xs">
+                        <button onclick="removerSabor(1)" class="text-red-500 font-black px-2">✕</button>
+                        <span class="font-bold text-gray-200">${pizzaState.sabor1.name}</span>
+                        <button onclick="abrirModalSabores(1)" class="text-gray-400 px-2">✏️</button>
+                    </div>`;
+            }
+            if(pizzaState.sabor2 && pizzaState.qtdSabores === 2){
+                h += `
+                    <div class="bg-zinc-900 border border-zinc-700 p-2.5 rounded-xl flex items-center justify-between text-xs">
+                        <button onclick="removerSabor(2)" class="text-red-500 font-black px-2">✕</button>
+                        <span class="font-bold text-gray-200">${pizzaState.sabor2.name}</span>
+                        <button onclick="abrirModalSabores(2)" class="text-gray-400 px-2">✏️</button>
+                    </div>`;
+            }
+            tagsBox.innerHTML = h;
+
+            const tagBorda = document.getElementById('tag-borda-selecionada');
+            const btnBorda = document.getElementById('btn-escolher-borda');
+            if(pizzaState.borda){
+                tagBorda.classList.remove('hidden');
+                btnBorda.classList.add('hidden');
+                document.getElementById('txt-borda-selecionada').innerText = `Borda: ${pizzaState.borda.name} ${pizzaState.borda.price > 0 ? `(+R$ ${pizzaState.borda.price.toFixed(2)})` : ''}`;
+            } else {
+                tagBorda.classList.add('hidden');
+                btnBorda.classList.remove('hidden');
+            }
+            calcularPrecoPizza();
+        }
+
+        function removerSabor(parte){
+            if(parte === 1) pizzaState.sabor1 = null;
+            if(parte === 2) pizzaState.sabor2 = null;
+            renderPizzaBuilderUI();
+        }
+
+        function abrirModalBordas(){
+            const container = document.getElementById('lista-bordas-opcoes');
+            container.innerHTML = bordasDB.map(b => `
+                <label class="flex items-center justify-between p-3 bg-zinc-800 rounded-xl border border-zinc-700 cursor-pointer">
+                    <span>${b.name} ${b.price > 0 ? `<b class="text-green-400">+ R$ ${b.price.toFixed(2)}</b>` : ''}</span>
+                    <input type="radio" name="borda_radio" value="${b.id}" ${pizzaState.borda && pizzaState.borda.id === b.id ? 'checked' : ''} onchange="selecionarBorda(${b.id})" class="w-4 h-4 accent-red-600">
+                </label>`).join('');
+            document.getElementById('modal-bordas').classList.remove('hidden');
+        }
+
+        function fecharModalBordas(){
+            document.getElementById('modal-bordas').classList.add('hidden');
+        }
+
+        function selecionarBorda(bordaId){
+            pizzaState.borda = bordasDB.find(b => b.id === bordaId);
+            renderPizzaBuilderUI();
+        }
+
+        function removerBorda(){
+            pizzaState.borda = null;
+            renderPizzaBuilderUI();
+        }
+
+        function calcularPrecoPizza(){
+            let p1 = pizzaState.sabor1 ? pizzaState.sabor1.price : 0;
+            let p2 = (pizzaState.qtdSabores === 2 && pizzaState.sabor2) ? pizzaState.sabor2.price : 0;
+            let basePreco = Math.max(p1, p2);
+            let bordaPreco = pizzaState.borda ? pizzaState.borda.price : 0;
+            let total = basePreco + bordaPreco;
+
+            for(let id in pizzaState.adicionais){
+                const addObj = adicionaisDB.find(a => a.id == id);
+                if(addObj) total += addObj.price * pizzaState.adicionais[id];
+            }
+
+            document.getElementById('pizza-preco-display').innerHTML = `PREÇO DA PIZZA: <b class="text-white text-base">R$ ${total.toFixed(2)}</b>`;
+            document.getElementById('pizza-btn-total').innerText = `R$ ${total.toFixed(2)}`;
+            return total;
+        }
+
+        function renderUpsellsPizza(){
+            const container = document.getElementById('lista-adicionais-pizza');
+            container.innerHTML = adicionaisDB.map(a => {
+                const qtd = pizzaState.adicionais[a.id] || 0;
+                return `
+                    <div class="flex items-center justify-between bg-zinc-800/80 p-2.5 rounded-xl border border-zinc-700/60">
+                        <img src="${a.image_url || 'https://via.placeholder.com/80'}" class="w-12 h-12 rounded-lg object-cover mr-3">
+                        <div class="flex-1">
+                            <h5 class="font-bold text-xs text-white">${a.name}</h5>
+                            <span class="text-green-400 font-black text-xs">+ R$ ${a.price.toFixed(2)}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="alterarQtdUpsell(${a.id}, -1)" class="w-7 h-7 bg-zinc-700 rounded-lg font-black text-xs">-</button>
+                            <span class="font-black text-xs w-4 text-center">${qtd}</span>
+                            <button onclick="alterarQtdUpsell(${a.id}, 1)" class="w-7 h-7 bg-red-600 rounded-lg font-black text-xs">+</button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        function alterarQtdUpsell(id, delta){
+            if(!pizzaState.adicionais[id]) pizzaState.adicionais[id] = 0;
+            pizzaState.adicionais[id] += delta;
+            if(pizzaState.adicionais[id] <= 0) delete pizzaState.adicionais[id];
+            renderUpsellsPizza();
+            calcularPrecoPizza();
+        }
+
+        function adicionarPizzaAoPedido(){
+            if(!pizzaState.sabor1) return alert("Selecione o primeiro sabor da pizza!");
+            if(pizzaState.qtdSabores === 2 && !pizzaState.sabor2) return alert("Selecione o segundo sabor da pizza!");
+
+            let saboresTxt = pizzaState.sabor1.name;
+            if(pizzaState.qtdSabores === 2 && pizzaState.sabor2){
+                saboresTxt += ` / ${pizzaState.sabor2.name}`;
+            }
+
+            let bordaTxt = pizzaState.borda ? `Borda: ${pizzaState.borda.name}` : "";
+            let pizzaPreco = Math.max(pizzaState.sabor1.price, pizzaState.sabor2 ? pizzaState.sabor2.price : 0) + (pizzaState.borda ? pizzaState.borda.price : 0);
+
+            const customId = "pizza_" + Date.now();
+            cart[customId] = {
+                id: null,
+                name: `${pizzaState.tamanhoNome} (${saboresTxt})`,
+                price: pizzaPreco,
+                qty: 1,
+                obs: bordaTxt
+            };
+
+            for(let id in pizzaState.adicionais){
+                const addObj = adicionaisDB.find(a => a.id == id);
+                if(addObj){
+                    const addId = "add_" + id;
+                    if(!cart[addId]) cart[addId] = { id: addObj.id, name: addObj.name, price: addObj.price, qty: 0, obs: "" };
+                    cart[addId].qty += pizzaState.adicionais[id];
+                }
+            }
+
+            updateCartUI();
+            toggleT('m');
+            abrirModalCheckout();
+        }
+
+        async function abrirCategoriaGeral(categoria){
+            document.getElementById('cat-itens-title').innerText = categoria;
+            const container = document.getElementById('cat-itens-list');
+            container.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">Carregando itens...</p>';
+            toggleT('categoria-itens');
+
+            try {
+                const res = await fetch(`/api/products/${sId}`);
+                const data = await res.json();
+                const itens = data.filter(p => p.category.toLowerCase() === categoria.toLowerCase());
+
+                if(itens.length === 0){
+                    container.innerHTML = '<p class="text-xs text-gray-400 text-center py-8">Nenhum item cadastrado nesta categoria.</p>';
+                    return;
+                }
+
+                container.innerHTML = itens.map(p => `
+                    <div class="bg-white p-3.5 rounded-2xl shadow-sm flex items-center justify-between border border-gray-100">
+                        <img src="${p.image_url || 'https://via.placeholder.com/150'}" class="w-16 h-16 rounded-xl object-cover mr-3">
+                        <div class="flex-1">
+                            <h4 class="font-bold text-sm text-gray-800">${p.name}</h4>
+                            <p class="text-gray-400 text-xs">${p.description || ''}</p>
+                            <span class="text-orange-600 font-black text-sm block mt-1">R$ ${p.price.toFixed(2)}</span>
+                        </div>
+                        <button onclick="add(${p.id}, '${p.name.replace(/'/g, "\\'")}', ${p.price})" class="bg-orange-600 text-white w-9 h-9 rounded-full font-bold text-xl shadow active:scale-90 transition">+</button>
+                    </div>`).join('');
+            } catch(e) {
+                container.innerHTML = '<p class="text-xs text-red-400 text-center py-6">Erro ao carregar itens.</p>';
+            }
+        }
+
+        function add(id, name, price){
+            if(!cart[id]) cart[id] = { id: id, name: name, price: parseFloat(price), qty: 0, obs: "" };
+            cart[id].qty += 1;
+            updateCartUI();
+        }
+
+        function changeQty(id, delta){
+            if(!cart[id]) return;
+            cart[id].qty += delta;
+            if(cart[id].qty <= 0) delete cart[id];
+            updateCartUI();
+            renderModalCartItems();
+        }
+
+        function updateCartUI(){
+            let total = 0;
+            let count = 0;
+            for(let id in cart){
+                total += cart[id].price * cart[id].qty;
+                count += cart[id].qty;
+            }
+            document.getElementById('tot').innerText = `R$ ${total.toFixed(2)}`;
+            document.getElementById('badge-cart-header').innerText = count;
+            document.getElementById('badge-cart-header').classList.toggle('hidden', count === 0);
+
+            const barFechar = document.getElementById('bar-fechar-pedido');
+            if(count > 0){
+                barFechar.classList.remove('hidden');
+                document.getElementById('bar-cart-count').innerText = count;
+            } else {
+                barFechar.classList.add('hidden');
+            }
+        }
+
+        function abrirCarrinho(){
+            if(Object.keys(cart).length === 0) alert("Seu carrinho está vazio!");
+            else abrirModalCheckout();
+        }
+
+        function abrirModalCheckout(){
+            renderModalCartItems();
+            const savedPhone = localStorage.getItem('user_phone');
+            const savedName = localStorage.getItem('user_name');
+            if(savedPhone) document.getElementById('cli-tel').value = savedPhone;
+            if(savedName) document.getElementById('cli-nome').value = savedName;
+            document.getElementById('modal-checkout').classList.remove('hidden');
+        }
+
+        function fecharModalCheckout(){
+            document.getElementById('modal-checkout').classList.add('hidden');
+        }
+
+        function renderModalCartItems(){
+            const container = document.getElementById('cart-items-list');
+            const items = Object.values(cart);
+            if(items.length === 0){
+                fecharModalCheckout();
+                return;
+            }
+            container.innerHTML = items.map(item => `
+                <div class="bg-zinc-800 p-3 rounded-xl border border-zinc-700">
+                    <div class="flex justify-between items-center">
+                        <div class="flex-1 pr-2">
+                            <p class="font-bold text-xs text-white">${item.name}</p>
+                            ${item.obs ? `<p class="text-[11px] text-orange-400 font-medium">${item.obs}</p>` : ''}
+                            <p class="text-xs font-black text-green-400 mt-0.5">R$ ${(item.price * item.qty).toFixed(2)}</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="changeQty('${item.id || item.name}', -1)" class="w-7 h-7 bg-zinc-700 rounded-lg font-black text-xs active:scale-90">-</button>
+                            <span class="font-black text-xs w-3 text-center">${item.qty}</span>
+                            <button onclick="changeQty('${item.id || item.name}', 1)" class="w-7 h-7 bg-red-600 rounded-lg font-black text-xs active:scale-90">+</button>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function setTipoEntrega(tipo){
+            tipoEntrega = tipo;
+            const isEntrega = tipo === 'Entrega';
+            document.getElementById('box-endereco').classList.toggle('hidden', !isEntrega);
+            document.getElementById('btn-tipo-entrega').className = isEntrega
+                ? "p-2.5 border-2 border-orange-500 bg-orange-500/20 text-orange-400 rounded-xl font-bold text-xs"
+                : "p-2.5 border-2 border-zinc-700 text-gray-400 rounded-xl font-bold text-xs";
+            document.getElementById('btn-tipo-retirada').className = !isEntrega
+                ? "p-2.5 border-2 border-orange-500 bg-orange-500/20 text-orange-400 rounded-xl font-bold text-xs"
+                : "p-2.5 border-2 border-zinc-700 text-gray-400 rounded-xl font-bold text-xs";
+        }
+
+        async function confirmarPedido(){
+            const btn = document.getElementById('btn-finalizar');
+            const cli = document.getElementById('cli-nome').value.trim();
+            const tel = document.getElementById('cli-tel').value.trim();
+            if(!cli || !tel) return alert("Por favor, preencha seu nome e WhatsApp.");
+
+            let enderecoCompleto = "";
+            if(tipoEntrega === 'Entrega'){
+                const rua = document.getElementById('end-rua').value.trim();
+                const bairro = document.getElementById('end-bairro').value.trim();
+                if(!rua) return alert("Por favor, preencha seu endereço.");
+                enderecoCompleto = `${rua} - ${bairro}`;
+            }
+
+            const pag = document.getElementById('pagamento-select').value;
+            const itemsPayload = Object.values(cart).map(item => ({
+                product_id: typeof item.id === 'number' ? item.id : null,
+                name: item.name,
+                price: item.price,
+                quantity: item.qty,
+                obs: item.obs || ""
+            }));
+
+            btn.disabled = true;
+            btn.innerText = "ENVIANDO PEDIDO...";
+
+            try {
+                const res = await fetch(`/order/${sId}`, {
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({
+                        cliente: cli,
+                        phone: tel,
+                        tipo_entrega: tipoEntrega,
+                        endereco: enderecoCompleto,
+                        pagamento: pag,
+                        items: itemsPayload
+                    })
+                });
+
+                if(!res.ok){
+                    const err = await res.json();
+                    alert(err.detail || "Erro ao processar pedido.");
+                    return;
+                }
+
+                const d = await res.json();
+                currentOrderId = d.order_id;
+                localStorage.setItem('pid', d.order_id);
+                localStorage.setItem('user_name', cli);
+                localStorage.setItem('user_phone', tel);
+
+                cart = {};
+                updateCartUI();
+                fecharModalCheckout();
+
+                document.getElementById('st-txt').innerText = "Pendente";
+                document.getElementById('btn-rastrear').classList.remove('hidden');
+                toggleT('s');
+            } catch(e) {
+                alert("Erro de conexão ao servidor.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "✔ FINALIZAR PEDIDO";
+            }
+        }
+
+        async function carregarPedidosCliente(pagina = 1){
+            let phone = document.getElementById('pedidos-phone-input').value.trim() || localStorage.getItem('user_phone');
+            if(!phone) return;
+
+            document.getElementById('pedidos-phone-input').value = phone;
+            const dataFiltro = document.getElementById('pedidos-data-input').value;
+            const container = document.getElementById('lista-meus-pedidos');
+            container.innerHTML = '<p class="text-center text-xs text-gray-400 py-6">Carregando...</p>';
+
+            try {
+                let url = `/api/customer/orders/${sId}/${phone}?page=${pagina}&limit=5`;
+                if(dataFiltro) url += `&data_filtro=${dataFiltro}`;
+                const res = await fetch(url);
+                const data = await res.json();
+
+                if(!data.items || data.items.length === 0){
+                    container.innerHTML = '<p class="text-center text-xs text-gray-400 py-8 bg-white rounded-2xl border border-gray-100">Nenhum pedido encontrado.</p>';
+                    document.getElementById('pag-pedidos-box').classList.add('hidden');
+                    return;
+                }
+
+                container.innerHTML = data.items.map(o => `
+                    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-2.5">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <span class="font-black text-sm text-gray-900">Pedido #${o.id}</span>
+                                <span class="text-[11px] text-gray-400 block font-medium">📅 ${o.data}</span>
+                            </div>
+                            <span class="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-orange-100 text-orange-700">
+                                ${o.status}
+                            </span>
+                        </div>
+                        <div class="text-xs text-gray-700 bg-gray-50 p-2.5 rounded-xl">
+                            <p class="font-medium">${o.itens.split(' | ').join('<br>')}</p>
+                        </div>
+                        <div class="flex justify-between items-center pt-1">
+                            <span class="text-[11px] text-gray-500 font-bold">💳 ${o.pagamento}</span>
+                            <span class="font-black text-sm text-orange-600">R$ ${o.total.toFixed(2)}</span>
+                        </div>
+                    </div>`).join('');
+
+                document.getElementById('pag-pedidos-box').classList.remove('hidden');
+                document.getElementById('ped-pag-info').innerText = `Página ${data.page} de ${data.pages}`;
+                document.getElementById('btn-ped-prev').disabled = (data.page <= 1);
+                document.getElementById('btn-ped-next').disabled = (data.page >= data.pages);
+            } catch(e) {
+                container.innerHTML = '<p class="text-center text-xs text-red-400 py-6">Erro ao carregar histórico.</p>';
+            }
+        }
+
+        function limparFiltroDataCliente(){
+            document.getElementById('pedidos-data-input').value = "";
+            carregarPedidosCliente(1);
+        }
+
+        async function checkLoyalty() {
+            const phone = document.getElementById('user-phone').value.trim();
+            if(!phone) return alert("Digite seu WhatsApp");
+
+            try {
+                const res = await fetch(`/api/loyalty/${sId}/${phone}`);
+                const data = await res.json();
+
+                let html = "";
+                for(let i=1; i<=10; i++) {
+                    const active = i <= data.stamps ? 'active' : '';
+                    html += `<div class="stamp ${active}">${i <= data.stamps ? '🔥' : i}</div>`;
+                }
+                document.getElementById('grid-stamps').innerHTML = html;
+
+                const btnResg = document.getElementById('btn-resgatar-premio');
+                if(data.stamps >= 10){
+                    document.getElementById('loyalty-msg').innerText = "🎉 PARABÉNS! VOCÊ GANHOU 1 LANCHE GRÁTIS!";
+                    btnResg.classList.remove('hidden');
+                } else {
+                    document.getElementById('loyalty-msg').innerText = `Faltam apenas ${10 - data.stamps} pedidos para o prêmio!`;
+                    btnResg.classList.add('hidden');
+                }
+                localStorage.setItem('user_phone', phone);
+            } catch(e) {
+                alert("Erro ao buscar dados de fidelidade.");
+            }
+        }
+
+        function abrirModalRedeem(){
+            document.getElementById('modal-redeem').classList.remove('hidden');
+        }
+
+        function fecharModalRedeem(){
+            document.getElementById('modal-redeem').classList.add('hidden');
+        }
+
+        async function executarResgate(){
+            const phone = document.getElementById('user-phone').value.trim();
+            const name = document.getElementById('resg-nome').value.trim();
+            const rua = document.getElementById('resg-rua').value.trim();
+            if(!phone || !name || !rua) return alert("Preencha nome e endereço.");
+
+            try {
+                const res = await fetch(`/api/loyalty/redeem/${sId}`, {
+                    method: 'POST',
+                    headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ phone: phone, name: name, endereco: rua, tipo_entrega: "Entrega" })
+                });
+                if(res.ok){
+                    fecharModalRedeem();
+                    checkLoyalty();
+                    alert("Resgate realizado com sucesso!");
+                }
+            } catch(e) {
+                alert("Erro ao processar resgate.");
+            }
+        }
+
+        async function checkStatus(){
+            const rL = await fetch(`/api/store-status/${sId}`);
+            const dL = await rL.json();
+            document.getElementById('ov-fechado').classList.toggle('hidden', dL.is_open);
+
+            if(!currentOrderId) return;
+            const res = await fetch(`/api/order-status/${currentOrderId}`);
+            if(res.ok){
+                const d = await res.json();
+                if(d.status !== 'Concluído'){
+                    document.getElementById('st-txt').innerText = d.status;
+                    document.getElementById('btn-rastrear').classList.remove('hidden');
+                } else {
+                    currentOrderId = null;
+                    localStorage.removeItem('pid');
+                    document.getElementById('btn-rastrear').classList.add('hidden');
+                }
+            }
+        }
+
+        function initWebSocket(){
+            const protocol = location.protocol === 'https:' ? 'wss' : 'ws';
+            socket = new WebSocket(`${protocol}://${location.host}/ws/${sId}`);
+            socket.onmessage = (e) => {
+                const d = JSON.parse(e.data);
+                if(currentOrderId && d.id === currentOrderId){
+                    document.getElementById('st-txt').innerText = d.status;
+                    if(d.status === 'Concluído'){
+                        currentOrderId = null;
+                        localStorage.removeItem('pid');
+                        document.getElementById('btn-rastrear').classList.add('hidden');
+                        alert("🎉 Seu pedido foi concluído e entregue!");
+                        toggleT('m');
+                    }
+                }
+            };
+            socket.onclose = () => setTimeout(initWebSocket, 2000);
+        }
+
+        function toggleT(v){
+            const views = {
+                'h': document.getElementById('v-home'),
+                'm': document.getElementById('v-menu'),
+                'p': document.getElementById('v-pedidos'),
+                'f': document.getElementById('v-fidelidade'),
+                'conta': document.getElementById('v-conta'),
+                's': document.getElementById('v-status'),
+                'pizza': document.getElementById('v-pizza-builder'),
+                'categoria-itens': document.getElementById('v-categoria-itens')
+            };
+
+            for (let key in views) {
+                if(views[key]) {
+                    if (key === 's') {
+                        views[key].classList.toggle('hidden', v !== 's');
+                        views[key].classList.toggle('flex', v === 's');
+                    } else {
+                        views[key].classList.toggle('hidden', v !== key);
+                    }
+                }
+            }
+
+            document.getElementById('nav-h').classList.toggle('text-orange-500', v === 'h');
+            document.getElementById('nav-h').classList.toggle('text-gray-400', v !== 'h');
+            document.getElementById('nav-m').classList.toggle('text-orange-500', v === 'm' || v === 'pizza' || v === 'categoria-itens');
+            document.getElementById('nav-m').classList.toggle('text-gray-400', v !== 'm' && v !== 'pizza' && v !== 'categoria-itens');
+            document.getElementById('nav-p').classList.toggle('text-orange-500', v === 'p');
+            document.getElementById('nav-p').classList.toggle('text-gray-400', v !== 'p');
+            document.getElementById('nav-f').classList.toggle('text-orange-500', v === 'f');
+            document.getElementById('nav-f').classList.toggle('text-gray-400', v !== 'f');
+
+            if(v === 'p') carregarPedidosCliente(1);
+            if(v === 'conta') carregarDadosConta();
+        }
+
+        window.onload = () => {
+            carregarCatalogos();
+            checkStatus();
+            initWebSocket();
+            const savedPhone = localStorage.getItem('user_phone');
+            if(savedPhone) {
+                document.getElementById('user-phone').value = savedPhone;
+                document.getElementById('pedidos-phone-input').value = savedPhone;
+            }
+        };
+    </script>
+</body>
+</html>

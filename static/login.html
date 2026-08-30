@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Painel Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 flex items-center justify-center min-h-screen p-6">
+    <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-sm">
+        <h1 class="text-2xl font-bold text-center mb-6 text-orange-600 italic">ADMIN LOGIN</h1>
+        <form onsubmit="fazerLogin(event)" class="space-y-4">
+            <input type="text" id="usuario" placeholder="Usuário (admin)" required class="w-full border-2 p-3 rounded-lg outline-orange-500 text-black font-medium">
+            <input type="password" id="senha" placeholder="Senha (123456)" required class="w-full border-2 p-3 rounded-lg outline-orange-500 text-black font-medium">
+            <button type="submit" id="btn-login" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-lg transition">ENTRAR</button>
+        </form>
+    </div>
+    <script>
+        async function fazerLogin(e) {
+            e.preventDefault();
+            const btn = document.getElementById('btn-login');
+            const u = document.getElementById('usuario').value.trim();
+            const s = document.getElementById('senha').value.trim();
+
+            btn.disabled = true;
+            btn.innerText = "Entrando...";
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username: u, password: s})
+                });
+
+                if (res.ok) {
+                    const d = await res.json();
+                    localStorage.setItem('token', d.access_token);
+                    localStorage.setItem('loja_id', d.store_id);
+                    localStorage.setItem('usuario', d.username);
+                    window.location.href = '/static/admin.html';
+                } else {
+                    const err = await res.json();
+                    alert(err.detail || "Usuário ou senha incorretos!");
+                }
+            } catch(e) {
+                alert("Erro de conexão com o servidor.");
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "ENTRAR";
+            }
+        }
+    </script>
+</body>
+</html>
